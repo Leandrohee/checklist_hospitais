@@ -1,7 +1,8 @@
 # ==============================================================================
 # Action: .github/build/action.yml
-# Finalidade: Gerar o artefato estático da SPA Next.js na pasta `out/` e,
-#   quando habilitado para deploy, empacotar o artefato para o GitHub Pages.
+# Finalidade: Gerar o artefato estático da SPA Next.js na pasta `out/`, garantir
+#   `.nojekyll` para servir `_next/` no GitHub Pages, resolver automaticamente o
+#   `BASE_PATH` em deploys de projeto e empacotar o artefato quando habilitado.
 # ==============================================================================
 name: "Build Estático da SPA"
 description: "Compila o projeto Next.js (output export) e prepara o artefato estático."
@@ -15,6 +16,10 @@ inputs:
     description: "Quando 'true', envia a pasta out/ como artefato para o job de deploy."
     required: false
     default: "false"
+  base-path:
+    description: "Subcaminho opcional (ex.: /checklist_hospitais). Se vazio no deploy, é derivado de GITHUB_REPOSITORY."
+    required: false
+    default: ""
 
 runs:
   using: "composite"
@@ -24,13 +29,41 @@ runs:
       with:
         node-version: ${{ inputs.node-version }}
 
+    - name: Resolver BASE_PATH para o build
+      id: resolve_base
+      shell: bash
+      env:
+        INPUT_BASE_PATH: ${{ inputs.base-path }}
+        UPLOAD_PAGES_ARTIFACT: ${{ inputs.upload-pages-artifact }}
+      run: |
+        resolved="${INPUT_BASE_PATH}"
+        if [[ -z "${resolved}" && "${UPLOAD_PAGES_ARTIFACT}" == "true" && -n "${GITHUB_REPOSITORY:-}" ]]; then
+          owner_lc="$(printf '%s' "${GITHUB_REPOSITORY%%/*}" | tr '[:upper:]' '[:lower:]')"
+          repo="${GITHUB_REPOSITORY#*/}"
+          repo_lc="$(printf '%s' "${repo}" | tr '[:upper:]' '[:lower:]')"
+          if [[ "${repo_lc}" != "${owner_lc}.github.io" ]]; then
+            resolved="/${repo}"
+          fi
+        fi
+        echo "base_path=${resolved}" >> "${GITHUB_OUTPUT}"
+        echo "BASE_PATH resolvido para build: '${resolved:-/}'"
+
     - name: Compilar SPA estática (next build)
       shell: bash
+      env:
+        BASE_PATH: ${{ steps.resolve_base.outputs.base_path }}
       run: npm run build
 
-    - name: Verificar geração do index.html estático
+    - name: Garantir .nojekyll e validar artefato gerado
       shell: bash
-      run: test -f out/index.html
+      env:
+        RESOLVED_BASE_PATH: ${{ steps.resolve_base.outputs.base_path }}
+      run: |
+        test -f out/index.html
+        touch out/.nojekyll
+        if [[ -n "${RESOLVED_BASE_PATH}" ]]; then
+          grep -q "${RESOLVED_BASE_PATH}/_next" out/index.html
+        fi
 
     - name: Empacotar artefato estático para deploy
       if: ${{ inputs.upload-pages-artifact == 'true' }}
