@@ -1,0 +1,91 @@
+# ==============================================================================
+# Workflow: .github/workflows/main.yml
+# Finalidade: Orquestrar a pipeline modular de CI/CD para a SPA Next.js.
+#   Cada etapa fica isolada em sua pasta (.github/<etapa>/) e só é executada
+#   quando `.github/changes` detecta modificações relevantes para aquela etapa.
+# ==============================================================================
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+# Permissões mínimas por padrão; escopo de escrita em Pages fica restrito ao job `deploy`
+permissions:
+  contents: read
+
+# Evita desperdício cancelando execuções obsoletas em PRs, preservando deploys na `main`
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  changes:
+    name: Detectar alterações
+    runs-on: ubuntu-latest
+    outputs:
+      run_lint: ${{ steps.detect.outputs.run_lint }}
+      run_typecheck: ${{ steps.detect.outputs.run_typecheck }}
+      run_build: ${{ steps.detect.outputs.run_build }}
+      run_deploy: ${{ steps.detect.outputs.run_deploy }}
+    steps:
+      - name: Baixar histórico para comparação de diff
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Executar detecção condicional
+        id: detect
+        uses: ./.github/changes
+
+  lint:
+    name: Lint (ESLint)
+    needs: changes
+    if: ${{ needs.changes.outputs.run_lint == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Rodar etapa modular de lint
+        uses: ./.github/lint
+
+  typecheck:
+    name: Typecheck (TypeScript)
+    needs: changes
+    if: ${{ needs.changes.outputs.run_typecheck == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Rodar etapa modular de typecheck
+        uses: ./.github/typecheck
+
+  build:
+    name: Build Estático (SPA)
+    needs: [changes, lint, typecheck]
+    if: ${{ !failure() && !cancelled() && needs.changes.outputs.run_build == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Rodar etapa modular de build
+        uses: ./.github/build
+        with:
+          upload-pages-artifact: ${{ needs.changes.outputs.run_deploy }}
+
+  deploy:
+    name: Deploy (GitHub Pages)
+    needs: [changes, build]
+    if: ${{ !failure() && !cancelled() && needs.changes.outputs.run_deploy == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy_step.outputs.page_url }}
+    steps:
+      - name: Rodar etapa modular de deploy
+        id: deploy_step
+        uses: ./.github/deploy

@@ -1,0 +1,25 @@
+# ==============================================================================
+# Action: .github/typecheck/action.yml
+# Finalidade: Executar a checagem estrita de tipos TypeScript (`tsc --noEmit`)
+#   reutilizando a action compartilhada `.github/setup`.
+# ==============================================================================
+name: "Executar Typecheck"
+description: "Configura o ambiente via .github/setup e valida os tipos TypeScript."
+
+inputs:
+  node-version:
+    description: "Versão do Node.js para o setup compartilhado."
+    required: false
+    default: "24"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Preparar ambiente e dependências
+      uses: ./.github/setup
+      with:
+        node-version: ${{ inputs.node-version }}
+
+    - name: Verificar tipos TypeScript
+      shell: bash
+      run: npx tsc --noEmit

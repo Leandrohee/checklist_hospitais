@@ -1,0 +1,19 @@
+# ==============================================================================
+# Action: .github/deploy/action.yml
+# Finalidade: Publicar o artefato estático da SPA gerado na etapa de build
+#   no ambiente GitHub Pages (sem necessidade de servidor/backend).
+# ==============================================================================
+name: "Deploy Estático da SPA"
+description: "Publica o artefato github-pages gerado pelo job de build no GitHub Pages."
+
+outputs:
+  page_url:
+    description: "URL pública publicada pelo GitHub Pages."
+    value: ${{ steps.deployment.outputs.page_url }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Publicar artefato no GitHub Pages
+      id: deployment
+      uses: actions/deploy-pages@v4

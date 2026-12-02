@@ -1,0 +1,25 @@
+# ==============================================================================
+# Action: .github/lint/action.yml
+# Finalidade: Executar a verificação de qualidade de código e regras ESLint
+#   utilizando a action compartilhada `.github/setup`.
+# ==============================================================================
+name: "Executar Lint"
+description: "Configura o ambiente via .github/setup e executa o ESLint do projeto."
+
+inputs:
+  node-version:
+    description: "Versão do Node.js para o setup compartilhado."
+    required: false
+    default: "24"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Preparar ambiente e dependências
+      uses: ./.github/setup
+      with:
+        node-version: ${{ inputs.node-version }}
+
+    - name: Executar ESLint
+      shell: bash
+      run: npm run lint

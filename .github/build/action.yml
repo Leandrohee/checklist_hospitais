@@ -1,0 +1,39 @@
+# ==============================================================================
+# Action: .github/build/action.yml
+# Finalidade: Gerar o artefato estático da SPA Next.js na pasta `out/` e,
+#   quando habilitado para deploy, empacotar o artefato para o GitHub Pages.
+# ==============================================================================
+name: "Build Estático da SPA"
+description: "Compila o projeto Next.js (output export) e prepara o artefato estático."
+
+inputs:
+  node-version:
+    description: "Versão do Node.js para o setup compartilhado."
+    required: false
+    default: "24"
+  upload-pages-artifact:
+    description: "Quando 'true', envia a pasta out/ como artefato para o job de deploy."
+    required: false
+    default: "false"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Preparar ambiente e dependências
+      uses: ./.github/setup
+      with:
+        node-version: ${{ inputs.node-version }}
+
+    - name: Compilar SPA estática (next build)
+      shell: bash
+      run: npm run build
+
+    - name: Verificar geração do index.html estático
+      shell: bash
+      run: test -f out/index.html
+
+    - name: Empacotar artefato estático para deploy
+      if: ${{ inputs.upload-pages-artifact == 'true' }}
+      uses: actions/upload-pages-artifact@v3
+      with:
+        path: out
