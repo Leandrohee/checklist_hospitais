@@ -1,7 +1,8 @@
 # ==============================================================================
 # Action: .github/setup/action.yml
-# Finalidade: Ação compartilhada (DRY) que realiza o checkout, configura o Node.js
-#   com cache de dependências npm e executa `npm ci` para os jobs da pipeline.
+# Finalidade: Ação compartilhada (DRY) que configura o Node.js com cache de
+#   dependências npm e executa `npm ci` para os jobs da pipeline (pressupõe que
+#   o job já executou `actions/checkout`).
 # ==============================================================================
 name: "Setup Node e Dependências"
 description: "Configura o ambiente Node.js com cache do npm e instala dependências do projeto."
@@ -15,9 +16,6 @@ inputs:
 runs:
   using: "composite"
   steps:
-    - name: Baixar código-fonte do repositório
-      uses: actions/checkout@v4
-
     - name: Configurar Node.js com cache npm
       uses: actions/setup-node@v4
       with:

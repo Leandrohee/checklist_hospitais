@@ -50,6 +50,9 @@ jobs:
     if: ${{ needs.changes.outputs.run_lint == 'true' }}
     runs-on: ubuntu-latest
     steps:
+      - name: Baixar código-fonte do repositório
+        uses: actions/checkout@v4
+
       - name: Rodar etapa modular de lint
         uses: ./.github/lint
 
@@ -59,6 +62,9 @@ jobs:
     if: ${{ needs.changes.outputs.run_typecheck == 'true' }}
     runs-on: ubuntu-latest
     steps:
+      - name: Baixar código-fonte do repositório
+        uses: actions/checkout@v4
+
       - name: Rodar etapa modular de typecheck
         uses: ./.github/typecheck
 
@@ -68,6 +74,9 @@ jobs:
     if: ${{ !failure() && !cancelled() && needs.changes.outputs.run_build == 'true' }}
     runs-on: ubuntu-latest
     steps:
+      - name: Baixar código-fonte do repositório
+        uses: actions/checkout@v4
+
       - name: Rodar etapa modular de build
         uses: ./.github/build
         with:
@@ -86,6 +95,9 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy_step.outputs.page_url }}
     steps:
+      - name: Baixar definição da action de deploy
+        uses: actions/checkout@v4
+
       - name: Rodar etapa modular de deploy
         id: deploy_step
         uses: ./.github/deploy
