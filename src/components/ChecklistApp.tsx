@@ -2,10 +2,11 @@
  * @file src/components/ChecklistApp.tsx
  * @description Orquestrador principal da SPA de controle de materiais hospitalares.
  * Conecta o estado local persistido no dispositivo com os painéis de resumo,
- * categorias, filtros, legendas de cores e modos de exibição responsivos.
+ * categorias, filtros, controle de recolhimento individual/em lote e modos responsivos.
  */
 "use client";
 
+import { useCallback, useMemo, useState } from "react";
 import { Plus } from "lucide-react";
 import { CATEGORY_BY_ID, STAGE_CONFIG } from "@/constants/categories";
 import { useChecklistStore } from "@/hooks/useChecklistStore";
@@ -48,6 +49,33 @@ export function ChecklistApp() {
     importBackup,
     resetAllData,
   } = useChecklistStore();
+
+  const [collapsedIds, setCollapsedIds] = useState<Record<string, boolean>>({});
+
+  const toggleCollapseRow = useCallback((rowId: string) => {
+    setCollapsedIds((prev) => ({
+      ...prev,
+      [rowId]: !prev[rowId],
+    }));
+  }, []);
+
+  const allCollapsed = useMemo(
+    () =>
+      filteredRows.length > 0 &&
+      filteredRows.every((row) => Boolean(collapsedIds[row.id])),
+    [filteredRows, collapsedIds],
+  );
+
+  const toggleCollapseAll = useCallback(() => {
+    const nextValue = !allCollapsed;
+    setCollapsedIds((prev) => {
+      const updated = { ...prev };
+      for (const row of filteredRows) {
+        updated[row.id] = nextValue;
+      }
+      return updated;
+    });
+  }, [allCollapsed, filteredRows]);
 
   const activeCategoryMeta = CATEGORY_BY_ID[activeCategory];
 
@@ -108,9 +136,12 @@ export function ChecklistApp() {
           stageFilter={stageFilter}
           viewMode={viewMode}
           emptyRowsCount={categorySummary.vazio}
+          hasVisibleRows={filteredRows.length > 0}
+          allCollapsed={allCollapsed}
           onSearchChange={setSearchQuery}
           onStageFilterChange={setStageFilter}
           onViewModeChange={setViewMode}
+          onToggleCollapseAll={toggleCollapseAll}
           onAddRow={() => addRow(activeCategory)}
           onRemoveEmptyRows={() => removeEmptyRows(activeCategory)}
         />
@@ -158,6 +189,8 @@ export function ChecklistApp() {
                   key={row.id}
                   row={row}
                   index={index}
+                  isCollapsed={Boolean(collapsedIds[row.id])}
+                  onToggleCollapse={() => toggleCollapseRow(row.id)}
                   onFieldChange={(field, value) =>
                     updateField(activeCategory, row.id, field, value)
                   }
@@ -177,6 +210,8 @@ export function ChecklistApp() {
               <div className="hidden md:block">
                 <MaterialTableView
                   rows={filteredRows}
+                  collapsedIds={collapsedIds}
+                  onToggleCollapse={toggleCollapseRow}
                   onFieldChange={(rowId, field, value) =>
                     updateField(activeCategory, rowId, field, value)
                   }

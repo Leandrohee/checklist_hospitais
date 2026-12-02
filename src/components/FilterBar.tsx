@@ -1,11 +1,13 @@
 /**
  * @file src/components/FilterBar.tsx
- * @description Barra de busca textual, filtro por estágio, alternador de visualização
- * (Cartões / Tabela no desktop) e botões dinâmicos de adicionar linha ou remover linhas vazias.
+ * @description Barra de busca textual, filtro por estágio, controle para recolher/expandir
+ * toda a lista, alternador de visualização (Cartões / Tabela no desktop) e botões de linha.
  */
 "use client";
 
 import {
+  ChevronsDownUp,
+  ChevronsUpDown,
   Eraser,
   LayoutGrid,
   Plus,
@@ -23,9 +25,12 @@ interface FilterBarProps {
   stageFilter: StageFilter;
   viewMode: ViewMode;
   emptyRowsCount: number;
+  hasVisibleRows: boolean;
+  allCollapsed: boolean;
   onSearchChange: (value: string) => void;
   onStageFilterChange: (filter: StageFilter) => void;
   onViewModeChange: (mode: ViewMode) => void;
+  onToggleCollapseAll: () => void;
   onAddRow: () => void;
   onRemoveEmptyRows: () => void;
 }
@@ -45,9 +50,12 @@ export function FilterBar({
   stageFilter,
   viewMode,
   emptyRowsCount,
+  hasVisibleRows,
+  allCollapsed,
   onSearchChange,
   onStageFilterChange,
   onViewModeChange,
+  onToggleCollapseAll,
   onAddRow,
   onRemoveEmptyRows,
 }: FilterBarProps) {
@@ -64,6 +72,37 @@ export function FilterBar({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {hasVisibleRows && (
+            <button
+              type="button"
+              onClick={onToggleCollapseAll}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
+              title={
+                allCollapsed
+                  ? "Expandir todos os itens listados"
+                  : "Recolher todos os itens deixando apenas número, estado e OBM"
+              }
+            >
+              {allCollapsed ? (
+                <>
+                  <ChevronsUpDown
+                    className="h-4 w-4 text-slate-500"
+                    aria-hidden="true"
+                  />
+                  Expandir lista
+                </>
+              ) : (
+                <>
+                  <ChevronsDownUp
+                    className="h-4 w-4 text-slate-500"
+                    aria-hidden="true"
+                  />
+                  Recolher lista
+                </>
+              )}
+            </button>
+          )}
+
           {emptyRowsCount > 0 && (
             <button
               type="button"
